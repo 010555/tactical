@@ -25,10 +25,10 @@ A proposal should identify:
 ## 4. Cross-document consistency
 
 When a contract changes, update all dependent documents in the same review cycle. Examples:
-- API endpoint change: API.md, AUTHENTICATION.md or RBAC.md as relevant, TESTING.md.
-- schema change: DATABASE.md, API.md, BUSINESS_RULES.md, TESTING.md.
-- event change: BUSINESS_RULES.md, DATABASE.md, SSE.md, TESTING.md.
-- movement change: SIMULATOR.md, PATHFINDING.md, FRONTEND.md, TESTING.md.
+- API endpoint change: docs/API.md, docs/AUTHENTICATION.md or docs/RBAC.md as relevant, docs/TESTING.md.
+- schema change: docs/DATABASE.md, docs/API.md, docs/BUSINESS_RULES.md, docs/TESTING.md.
+- event change: docs/BUSINESS_RULES.md, docs/DATABASE.md, docs/SSE.md, docs/TESTING.md.
+- movement change: docs/SIMULATOR.md, docs/PATHFINDING.md, docs/FRONTEND.md, docs/TESTING.md.
 
 ## 5. Implementation quality
 

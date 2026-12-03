@@ -3,7 +3,7 @@
 ## Tactical MVP Documentation
 
 ### Product and business
-- [README](README.md) — package entry point and project summary.
+- [README](../README.md) — package entry point and project summary.
 - [Project Overview](PROJECT_OVERVIEW.md) — identity, scope, stack, users, exclusions.
 - [Business Rules](BUSINESS_RULES.md) — request lifecycle, assignment, cancellation, arrival, heartbeat.
 - [RBAC](RBAC.md) — roles and resource-level access.
@@ -25,7 +25,7 @@
 
 ### Governance
 - [Changelog](CHANGELOG.md) — documentation change history.
-- [Contributing](CONTRIBUTING.md) — review and change rules.
+- [Contributing](../CONTRIBUTING.md) — review and change rules.
 
 ## Approval ledger
 

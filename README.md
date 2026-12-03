@@ -10,8 +10,8 @@ Tactical is a web-based field operations platform for creating and managing oper
 
 This repository is a documentation package, not an implementation repository.
 
-- **Approved design baseline:** `PROJECT_OVERVIEW.md`, `BUSINESS_RULES.md`, `RBAC.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `AUTHENTICATION.md`, `SSE.md`, `SIMULATOR.md`, `PATHFINDING.md`, `FRONTEND.md`, `SECURITY.md`, `DEPLOYMENT.md`, `TESTING.md`.
-- **Package/navigation documents:** `DOCUMENTATION_INDEX.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.
+- **Approved design baseline:** `docs/PROJECT_OVERVIEW.md`, `docs/BUSINESS_RULES.md`, `docs/RBAC.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`, `docs/AUTHENTICATION.md`, `docs/SSE.md`, `docs/SIMULATOR.md`, `docs/PATHFINDING.md`, `docs/FRONTEND.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`.
+- **Package/navigation documents:** `docs/DOCUMENTATION_INDEX.md`, `docs/CHANGELOG.md`, `CONTRIBUTING.md`.
 
 Approval of these documents is design approval only, not authorization to implement them. No source code, deployment, database migration, or project-file modification is authorized by this package.
 
@@ -38,7 +38,7 @@ Approval of these documents is design approval only, not authorization to implem
 
 ## Start here
 
-Read `DOCUMENTATION_INDEX.md`, then `PROJECT_OVERVIEW.md`. The business and security contracts are in `BUSINESS_RULES.md`, `RBAC.md`, `API.md`, and `AUTHENTICATION.md`.
+Read `docs/DOCUMENTATION_INDEX.md`, then `docs/PROJECT_OVERVIEW.md`. The business and security contracts are in `docs/BUSINESS_RULES.md`, `docs/RBAC.md`, `docs/API.md`, and `docs/AUTHENTICATION.md`.
 
 ## Out of scope
 
