@@ -1,0 +1,43 @@
+# Tactical MVP
+
+**Field Operations Management Platform**
+
+Tactical is a web-based field operations platform for creating and managing operational requests, assigning units, and monitoring execution on a tactical grid in near real time.
+
+## Documentation status
+
+This repository is a documentation package, not an implementation repository.
+
+- **Approved design baseline:** `PROJECT_OVERVIEW.md`, `BUSINESS_RULES.md`, `RBAC.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `AUTHENTICATION.md`, `SSE.md`, `SIMULATOR.md`, `PATHFINDING.md`, `FRONTEND.md`, `SECURITY.md`, `DEPLOYMENT.md`, `TESTING.md`.
+- **Package/navigation documents:** `DOCUMENTATION_INDEX.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.
+
+Approval of these documents is design approval only, not authorization to implement them. No source code, deployment, database migration, or project-file modification is authorized by this package.
+
+## Product scope
+
+- Admin and Dispatcher operate the platform through a desktop-oriented web interface.
+- Unit users use a mobile-oriented web interface.
+- The map is a static 64×64 grid.
+- Units move on the grid using server-side simulation and custom A* pathfinding.
+- Live updates use Server-Sent Events (SSE).
+- SQLite is the source of truth.
+
+## Technology
+
+- Backend: Python, FastAPI, Pydantic, `sqlite3`
+- Frontend: React, TypeScript, Vite
+- Database: SQLite
+- Live updates: SSE
+- Pathfinding: custom A*
+- Rendering: Canvas API
+- Backend tests: pytest, Ruff
+- Frontend/E2E: React tests, Playwright
+- Package manager: pnpm for frontend
+
+## Start here
+
+Read `DOCUMENTATION_INDEX.md`, then `PROJECT_OVERVIEW.md`. The business and security contracts are in `BUSINESS_RULES.md`, `RBAC.md`, `API.md`, and `AUTHENTICATION.md`.
+
+## Out of scope
+
+No customer account or customer-facing app, native mobile app, real GPS, global maps, Redis, WebSockets, PostgreSQL, microservices, full event sourcing, offline-first architecture, or file uploads in this MVP.
