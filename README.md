@@ -1,5 +1,7 @@
 # Tactical MVP
 
+[![CI](https://github.com/010555/tactical/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/010555/tactical/actions/workflows/ci.yml)
+
 **Field Operations Management Platform**
 
 Tactical is a web-based field operations platform for creating and managing operational requests, assigning units, and monitoring execution on a tactical grid in near real time.
@@ -18,7 +20,7 @@ Approval of these documents is design approval only, not authorization to implem
 - Admin and Dispatcher operate the platform through a desktop-oriented web interface.
 - Unit users use a mobile-oriented web interface.
 - The map is a static 64×64 grid.
-- Units move on the grid using server-side simulation and custom A* pathfinding.
+- Units move on the grid using server-side simulation and custom A\* pathfinding.
 - Live updates use Server-Sent Events (SSE).
 - SQLite is the source of truth.
 
@@ -28,7 +30,7 @@ Approval of these documents is design approval only, not authorization to implem
 - Frontend: React, TypeScript, Vite
 - Database: SQLite
 - Live updates: SSE
-- Pathfinding: custom A*
+- Pathfinding: custom A\*
 - Rendering: Canvas API
 - Backend tests: pytest, Ruff
 - Frontend/E2E: React tests, Playwright
