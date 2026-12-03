@@ -36,7 +36,13 @@ Prefer first-principles reasoning, small testable changes, explicit invariants, 
 
 ## 6. Reuse and licensing
 
-Do not copy third-party source or assets without reviewing license, attribution, modification, distribution, and commercial-use conditions. The project license remains undecided; do not invent or add a LICENSE file until the owner selects a policy.
+The Tactical project is proprietary and is governed by the `LICENSE` file in the repository.
+
+Public availability of the repository does not grant permission to copy, reuse, modify, distribute, sublicense, or commercially or operationally exploit the project's code, documentation, or other protected materials without prior written permission from the rights holder.
+
+Any permitted exception must be explicitly authorized in writing by the rights holder.
+
+Before incorporating third-party source code or assets, review their applicable license terms, including attribution, modification, distribution, and commercial-use conditions. The project's proprietary license does not replace or override third-party licenses.
 
 ## 7. Review checklist
 
