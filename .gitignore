@@ -1,0 +1,65 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.hypothesis/
+.tox/
+.nox/
+*.egg-info/
+
+# Python build and coverage artifacts
+backend/build/
+backend/dist/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Node.js dependencies and build outputs
+node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+frontend/coverage/
+*.tsbuildinfo
+pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local SQLite databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+.secrets/
+
+# Logs and temporary files
+*.log
+.cache/
+.tmp/
+*.tmp
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
