@@ -1,0 +1,42 @@
+# Path classifications for the Change Detection job.
+#
+# Keep these rules aligned with the tracked repository layout. Test paths are
+# added only when their real locations and responsibilities exist. Changes
+# that do not match a known classification expand to every check in the
+# workflow.
+
+documentation: &documentation
+  - 'docs/**'
+  - '**/*.md'
+
+backend: &backend
+  - 'backend/**'
+
+frontend: &frontend
+  - 'frontend/**'
+
+# No integration test directory exists yet. Leave this category empty rather
+# than guessing a future location; unclassified test paths expand to all
+# checks through the unknown-path fail-safe.
+integration: &integration []
+
+# Shared toolchain and project configuration that can affect every component.
+shared_configuration: &shared_configuration
+  - '.github/**'
+  - '.gitignore'
+  - '.markdownlint-cli2.jsonc'
+  - '.node-version'
+  - '.python-version'
+  - 'LICENSE'
+
+# Internal union of recognized paths. Used only to compute unknown paths.
+known_paths:
+  - *documentation
+  - *backend
+  - *frontend
+  - *integration
+  - *shared_configuration
+
+# Internal catch-all used only to obtain the complete changed-file list.
+all_paths:
+  - '**'

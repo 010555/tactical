@@ -18,16 +18,168 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Change Detection
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    outputs:
+      documentation: ${{ steps.classify.outputs.documentation }}
+      backend: ${{ steps.classify.outputs.backend }}
+      frontend: ${{ steps.classify.outputs.frontend }}
+      integration: ${{ steps.classify.outputs.integration }}
+      all: ${{ steps.classify.outputs.all }}
+      unknown: ${{ steps.classify.outputs.unknown }}
+      expanded: ${{ steps.classify.outputs.expanded }}
+      reason: ${{ steps.classify.outputs.reason }}
+
+    steps:
+      - name: Checkout repository
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Validate push comparison base
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$BEFORE_SHA" ]]; then
+            echo "::error::Push event is missing the previous commit SHA"
+            exit 1
+          fi
+
+          if [[ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] \
+            && ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::Comparison base ${BEFORE_SHA} is not available in the checkout"
+            exit 1
+          fi
+
+      - name: Detect changed paths
+        id: paths
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ github.event_name == 'push' && 'main' || '' }}
+          filters: .github/filters.yml
+          list-files: json
+
+      - name: Classify changed paths
+        id: classify
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DOCUMENTATION: ${{ steps.paths.outputs.documentation || 'false' }}
+          BACKEND: ${{ steps.paths.outputs.backend || 'false' }}
+          FRONTEND: ${{ steps.paths.outputs.frontend || 'false' }}
+          INTEGRATION: ${{ steps.paths.outputs.integration || 'false' }}
+          SHARED_CONFIGURATION: ${{ steps.paths.outputs.shared_configuration || 'false' }}
+          ALL_FILES: ${{ steps.paths.outputs.all_paths_files || '[]' }}
+          KNOWN_FILES: ${{ steps.paths.outputs.known_paths_files || '[]' }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            documentation=true
+            backend=true
+            frontend=true
+            integration=true
+            all=true
+            unknown=false
+            expanded=true
+            reason="workflow_dispatch: all checks affected by default"
+          else
+            for name in ALL_FILES KNOWN_FILES; do
+              value="${!name}"
+              if ! jq -e 'type == "array" and all(.[]; type == "string")' >/dev/null 2>&1 <<<"$value"; then
+                fail "Change detection produced invalid ${name} JSON"
+              fi
+            done
+
+            unknown_files="$(jq -cn --argjson all "$ALL_FILES" --argjson known "$KNOWN_FILES" '$all - $known')"
+            unknown_count="$(jq -r 'length' <<<"$unknown_files")"
+
+            documentation="$DOCUMENTATION"
+            backend="$BACKEND"
+            frontend="$FRONTEND"
+            integration="$INTEGRATION"
+            all=false
+            unknown=false
+            expanded=false
+            reason=""
+
+            if [[ "$SHARED_CONFIGURATION" == "true" ]]; then
+              expanded=true
+              reason="shared configuration changed: all checks affected"
+            fi
+
+            if [[ "$unknown_count" -gt 0 ]]; then
+              expanded=true
+              unknown=true
+              unknown_reason="$(jq -r 'map(@json) | join(", ") | "unknown paths: " + .' <<<"$unknown_files")"
+              if [[ -n "$reason" ]]; then
+                reason="${reason}; ${unknown_reason}"
+              else
+                reason="$unknown_reason"
+              fi
+            fi
+
+            if [[ "$expanded" == "true" ]]; then
+              documentation=true
+              backend=true
+              frontend=true
+              integration=true
+              all=true
+              echo "::notice::Change detection expanded to all checks: ${reason}"
+            fi
+          fi
+
+          if [[ "$expanded" != "true" ]]; then
+            reason="no scope expansion"
+          fi
+
+          echo "Documentation: $documentation"
+          echo "Backend: $backend"
+          echo "Frontend: $frontend"
+          echo "Integration: $integration"
+          echo "All: $all"
+          echo "Unknown: $unknown"
+          echo "Expanded: $expanded"
+          echo "Reason: $reason"
+
+          {
+            echo "documentation=$documentation"
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "integration=$integration"
+            echo "all=$all"
+            echo "unknown=$unknown"
+            echo "expanded=$expanded"
+            echo "reason=$reason"
+          } >>"$GITHUB_OUTPUT"
+
   documentation:
     name: Documentation Checks
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
