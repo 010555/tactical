@@ -172,6 +172,8 @@ jobs:
 
   documentation:
     name: Documentation Checks
+    needs: changes
+    if: ${{ success() && (needs.changes.outputs.documentation == 'true' || needs.changes.outputs.all == 'true') }}
     runs-on: ubuntu-latest
 
     steps:
