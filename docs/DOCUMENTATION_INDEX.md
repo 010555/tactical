@@ -23,6 +23,9 @@
 - [Deployment](DEPLOYMENT.md) — runtime, SQLite, release, backup, rollback.
 - [Testing](TESTING.md) — unit, integration, E2E, failure tests.
 
+### Development
+- [Development Setup](DEVELOPMENT_SETUP.md) — pinned toolchain, local environment, SQLite and Git policy.
+
 ### Governance
 - [Changelog](CHANGELOG.md) — documentation change history.
 - [Contributing](../CONTRIBUTING.md) — review and change rules.

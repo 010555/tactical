@@ -29,7 +29,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: .node-version
 
       - name: Run Markdown lint
         run: npx --yes markdownlint-cli2@0.24.2
