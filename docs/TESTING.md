@@ -9,6 +9,21 @@ Use layered tests: pure unit tests, FastAPI integration tests, SQLite constraint
 
 Backend tools: pytest and Ruff. Frontend tools: the selected React test tooling and Playwright for browser/E2E. CI must run backend checks, frontend tests/build, core Playwright coverage, and dependency/security checks. Fail security checks on Critical and High findings under the project policy. CI does not auto-deploy.
 
+### Current CI security gate
+
+The repository workflow currently provides these implemented checks:
+
+- `Change Detection` classifies changed paths and fails closed on invalid classification data.
+- `Workflow Security Checks` runs actionlint on every supported trigger; it is not gated by Change Detection.
+- `Secret Scanning` runs Gitleaks on every supported trigger with full history and redacted output; it is independent of Change Detection.
+- `CI Gate` is the single final status check. It requires `changes`, `workflow-security`, and `secret-scanning` to succeed. It allows `documentation` to be skipped only when Change Detection succeeded and both `documentation` and `all` outputs are `false`; if documentation was required, it must succeed.
+
+Binary checks and severity checks are different:
+
+- Actionlint and Gitleaks are binary pass/fail checks. Any reported finding or scanner execution failure fails the job.
+- Critical/High blocking, Medium documented assessment, Low non-blocking handling, and unknown-severity fail-closed behavior apply when a severity-capable dependency or code scanner is introduced.
+- Until such a scanner exists, there is no Medium Assessment artifact and no operational severity-rating evaluation in CI. Secret Scanning remains a separate binary control.
+
 ## 2. Backend and API
 
 Test Pydantic validation, unknown-field rejection on sensitive commands, Application Service behavior, role/resource authorization, state-machine transitions, pagination limits/cursors, response envelopes, error codes/statuses, parameterized SQL, and protection against direct status/assignment changes through ordinary PATCH.
@@ -65,7 +80,7 @@ Also cover reassignment during movement, rejection before acceptance, cancellati
 
 ## 11. CI and release gate
 
-GitHub Actions runs Python dependency installation, Ruff, backend tests, frontend dependency installation, frontend tests, Vite build, core Playwright tests, and dependency/security checks. CI fails on Critical and High security findings. Deployment remains a separate explicit reviewed action; passing CI does not trigger deployment.
+The target GitHub Actions CI runs Python dependency installation, Ruff, backend tests, frontend dependency installation, frontend tests, Vite build, core Playwright tests, and dependency/security checks. CI fails on Critical and High security findings. The currently implemented subset is described in Section 1 under “Current CI security gate.” Deployment remains a separate explicit reviewed action; passing CI does not trigger deployment.
 
 ## 12. Performance and capacity verification
 

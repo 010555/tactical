@@ -42,6 +42,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Validate push comparison base
         if: github.event_name == 'push'
@@ -128,7 +129,7 @@ jobs:
             if [[ "$unknown_count" -gt 0 ]]; then
               expanded=true
               unknown=true
-              unknown_reason="$(jq -r 'map(@json) | join(", ") | "unknown paths: " + .' <<<"$unknown_files")"
+              unknown_reason="unknown paths detected: ${unknown_count}; all checks affected"
               if [[ -n "$reason" ]]; then
                 reason="${reason}; ${unknown_reason}"
               else
@@ -142,7 +143,8 @@ jobs:
               frontend=true
               integration=true
               all=true
-              echo "::notice::Change detection expanded to all checks: ${reason}"
+              echo "::notice::Change detection expanded to all checks"
+              printf 'Reason: %s\n' "$reason"
             fi
           fi
 
@@ -157,17 +159,17 @@ jobs:
           echo "All: $all"
           echo "Unknown: $unknown"
           echo "Expanded: $expanded"
-          echo "Reason: $reason"
+          printf 'Reason: %s\n' "$reason"
 
           {
-            echo "documentation=$documentation"
-            echo "backend=$backend"
-            echo "frontend=$frontend"
-            echo "integration=$integration"
-            echo "all=$all"
-            echo "unknown=$unknown"
-            echo "expanded=$expanded"
-            echo "reason=$reason"
+            printf 'documentation=%s\n' "$documentation"
+            printf 'backend=%s\n' "$backend"
+            printf 'frontend=%s\n' "$frontend"
+            printf 'integration=%s\n' "$integration"
+            printf 'all=%s\n' "$all"
+            printf 'unknown=%s\n' "$unknown"
+            printf 'expanded=%s\n' "$expanded"
+            printf 'reason=%s\n' "$reason"
           } >>"$GITHUB_OUTPUT"
 
   documentation:
@@ -179,6 +181,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -187,3 +191,145 @@ jobs:
 
       - name: Run Markdown lint
         run: npx --yes markdownlint-cli2@0.24.2
+
+  workflow-security:
+    name: Workflow Security Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint
+        shell: bash
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/actionlint.tar.gz"
+          wget --quiet --https-only \
+            --output-document="$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" actionlint
+          "${RUNNER_TEMP}/actionlint" --version
+
+      - name: Run actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/actionlint" -no-color
+
+  secret-scanning:
+    name: Secret Scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify full Git history
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse --is-shallow-repository)" != "false" ]]; then
+            echo "::error::Secret scanning requires a full Git history"
+            exit 1
+          fi
+
+      - name: Install Gitleaks
+        shell: bash
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/gitleaks.tar.gz"
+          wget --quiet --https-only \
+            --output-document="$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" gitleaks
+          test "$("${RUNNER_TEMP}/gitleaks" version)" = "$GITLEAKS_VERSION"
+
+      - name: Run Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/gitleaks" git \
+            --no-banner \
+            --no-color \
+            --redact \
+            --exit-code 1 \
+            --log-opts="--diff-merges=first-parent" \
+            .
+
+  ci-gate:
+    name: CI Gate
+    if: ${{ always() }}
+    needs:
+      - changes
+      - documentation
+      - workflow-security
+      - secret-scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Evaluate required job results
+        shell: bash
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
+          DOCUMENTATION_NEEDED: ${{ needs.changes.outputs.documentation }}
+          ALL_NEEDED: ${{ needs.changes.outputs.all }}
+          WORKFLOW_SECURITY_RESULT: ${{ needs.workflow-security.result }}
+          SECRET_SCANNING_RESULT: ${{ needs.secret-scanning.result }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          for result in CHANGES_RESULT WORKFLOW_SECURITY_RESULT SECRET_SCANNING_RESULT DOCUMENTATION_RESULT; do
+            case "${!result}" in
+              success|failure|cancelled|skipped) ;;
+              *) fail "${result} has unexpected value: ${!result}" ;;
+            esac
+          done
+
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            fail "Change Detection must succeed before CI Gate can evaluate dependent jobs (result: ${CHANGES_RESULT})"
+          fi
+
+          for output in DOCUMENTATION_NEEDED ALL_NEEDED; do
+            case "${!output}" in
+              true|false) ;;
+              *) fail "${output} output is missing or invalid: ${!output}" ;;
+            esac
+          done
+
+          if [[ "$WORKFLOW_SECURITY_RESULT" != "success" ]]; then
+            fail "Workflow Security Checks must succeed (result: ${WORKFLOW_SECURITY_RESULT})"
+          fi
+
+          if [[ "$SECRET_SCANNING_RESULT" != "success" ]]; then
+            fail "Secret Scanning must succeed (result: ${SECRET_SCANNING_RESULT})"
+          fi
+
+          if [[ "$DOCUMENTATION_NEEDED" == "true" || "$ALL_NEEDED" == "true" ]]; then
+            if [[ "$DOCUMENTATION_RESULT" != "success" ]]; then
+              fail "Documentation Checks were required but did not succeed (result: ${DOCUMENTATION_RESULT})"
+            fi
+          elif [[ "$DOCUMENTATION_RESULT" == "failure" || "$DOCUMENTATION_RESULT" == "cancelled" ]]; then
+            fail "Documentation Checks did not complete successfully (result: ${DOCUMENTATION_RESULT})"
+          fi
+
+          echo "CI Gate passed."

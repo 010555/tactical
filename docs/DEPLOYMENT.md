@@ -35,7 +35,11 @@ Use SQLite-safe backup procedures rather than copying a live database file naive
 
 ## 7. CI and release controls
 
-CI is separate from deployment. CI includes backend dependency setup, Ruff, backend tests, frontend dependency setup/tests, Vite production build, core Playwright tests, and dependency/security checks. Security checks fail on Critical and High findings under the approved project policy. CI success does not itself authorize deployment. No automatic deployment is enabled by this design baseline; deployment follows review and an explicit release action.
+CI is separate from deployment. The target CI scope includes backend dependency setup, Ruff, backend tests, frontend dependency setup/tests, Vite production build, core Playwright tests, and dependency/security checks. CI success does not itself authorize deployment. No automatic deployment is enabled by this design baseline; deployment follows review and an explicit release action.
+
+`CI Gate` is the intended single required CI status check. Branch protection must be configured separately to enforce it. It aggregates the currently implemented jobs and fails on required-job failure, cancellation, or unexpected skip. `Workflow Security Checks` and `Secret Scanning` run on every supported trigger. `Documentation Checks` may be skipped only when Change Detection succeeded and classified the change as not requiring documentation.
+
+Security checks fail on Critical and High findings under the approved project policy. Actionlint and Gitleaks are currently binary pass/fail controls and do not emit vulnerability severity ratings. Severity-based enforcement and any Medium Assessment workflow remain deferred until a severity-capable dependency or code scanner is introduced.
 
 ## 8. Release procedure
 
