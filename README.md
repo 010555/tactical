@@ -6,14 +6,34 @@
 
 Tactical is a web-based field operations platform for creating and managing operational requests, assigning units, and monitoring execution on a tactical grid in near real time.
 
-## Documentation status
+## Project status
 
-This repository is a documentation package, not an implementation repository.
+This repository contains the approved design documentation and the implemented
+Stage 1 backend foundation.
 
 - **Approved design baseline:** `docs/PROJECT_OVERVIEW.md`, `docs/BUSINESS_RULES.md`, `docs/RBAC.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`, `docs/AUTHENTICATION.md`, `docs/SSE.md`, `docs/SIMULATOR.md`, `docs/PATHFINDING.md`, `docs/FRONTEND.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`.
 - **Package/navigation documents:** `docs/DOCUMENTATION_INDEX.md`, `docs/CHANGELOG.md`, `CONTRIBUTING.md`.
 
-Approval of these documents is design approval only, not authorization to implement them. No source code, deployment, database migration, or project-file modification is authorized by this package.
+**Implemented in Stage 1:**
+
+- FastAPI application factory.
+- `GET /health/live` and `GET /health/ready`.
+- Validated `TACTICAL_*` settings.
+- Centralized logging.
+- SQLite readiness checks without database-content or schema modifications or migrations.
+- Backend tests.
+
+**Not yet implemented:**
+
+- Business API endpoints.
+- Authentication and RBAC.
+- Business database schema and migrations.
+- Frontend application.
+- Simulator, SSE, and pathfinding.
+- Deployment automation.
+
+Design approval is not implementation authorization. Future implementation
+requires explicit authorization for the relevant milestone.
 
 ## Product scope
 
@@ -25,6 +45,9 @@ Approval of these documents is design approval only, not authorization to implem
 - SQLite is the source of truth.
 
 ## Technology
+
+The list below describes the target stack; only the Stage 1 backend foundation
+is currently implemented.
 
 - Backend: Python, FastAPI, Pydantic, `sqlite3`
 - Frontend: React, TypeScript, Vite

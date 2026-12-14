@@ -120,4 +120,6 @@ Movement transition persistence must validate expected position and reservation 
 
 Use ordered, versioned migrations. Migrations run as a deployment/startup operation before serving, not per request.
 
+Stage 1 readiness verifies only that an existing database is readable and that its migration-tracking metadata is structurally consistent. It does not create the database, run migrations, or change schema or data. SQLite may create or update transient `-wal`/`-shm` coordination files while a WAL database is read; the database directory must be writable by the readiness process.
+
 Backups must use a SQLite-safe backup method and include restore verification. Protect database files and backups as sensitive operational data.

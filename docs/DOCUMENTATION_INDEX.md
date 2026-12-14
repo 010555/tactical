@@ -24,7 +24,7 @@
 - [Testing](TESTING.md) — unit, integration, E2E, failure tests.
 
 ### Development
-- [Development Setup](DEVELOPMENT_SETUP.md) — pinned toolchain, local environment, SQLite and Git policy.
+- [Development Setup](DEVELOPMENT_SETUP.md) — pinned toolchain, local environment, backend dependencies and setup, backend environment variables, local validation commands, SQLite and Git policy.
 
 ### Governance
 - [Changelog](CHANGELOG.md) — documentation change history.
