@@ -2,6 +2,16 @@
 
 All entries describe documentation/design status, not implementation releases.
 
+## 2026-12-09
+
+### F3 documentation correction
+
+- Updated `README.md` to describe the repository as containing the approved design documentation and the implemented Stage 1 backend foundation.
+- Updated `docs/DEVELOPMENT_SETUP.md` to document current backend dependencies, local validation commands, `TACTICAL_*` settings, and the implemented CI checks.
+- Updated `docs/DOCUMENTATION_INDEX.md` to reflect the expanded development setup description.
+
+These documentation updates also describe the Stage 1 health endpoint contracts (`/health/live` and `/health/ready`) introduced by the backend foundation.
+
 ## 2026-12-03
 
 ### Approved design baseline

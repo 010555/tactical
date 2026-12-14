@@ -6,6 +6,10 @@
 
 Base path: `/api/v1`
 
+Operational health endpoints (`GET /health/live`, `GET /health/ready`) are
+outside the `/api/v1` versioned business API namespace. Their HTTP contract is
+documented in Section 8.
+
 JSON success envelope:
 
 ```json
@@ -89,13 +93,57 @@ Dispatcher records the customer's request; Dispatcher/Admin decides according to
 
 Simulator control is Admin-only.
 
-## 8. HTTP status codes
+## 8. Operational health endpoints
 
-Supported common statuses: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`.
+These endpoints are currently unauthenticated operational endpoints outside the
+`/api/v1` business namespace. They are intended for process supervision and
+deployment checks, not for business clients.
+
+### `GET /health/live`
+
+Reports process liveness without accessing the database. Returns `200` while the
+process is running.
+
+```json
+{"success": true, "data": {"status": "ok"}}
+```
+
+### `GET /health/ready`
+
+Reports readiness when the database is accessible and the `schema_migrations`
+tracking table passes the current structural checks, including non-empty records
+and contiguous migration versions. It does not verify migration files or compare
+their checksums against the database. Readiness does not create the database,
+run migrations, or modify schema or data.
+
+Ready (`200`):
+
+```json
+{"success": true, "data": {"status": "ready"}}
+```
+
+Not ready (`503`):
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_READY",
+    "message": "Service is not ready.",
+    "details": null
+  }
+}
+```
+
+`NOT_READY` intentionally omits internal database details.
+
+## 9. HTTP status codes
+
+Supported common statuses: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`. HTTP `503` is used specifically by `GET /health/ready` (Section 8); business API endpoints do not generally return `503`.
 
 Use 404 to conceal resources outside a user's scope where specified by RBAC. Use 409 for valid requests conflicting with current business state. Use 422 for schema/semantic validation as defined by the endpoint contract.
 
-## 9. Security and validation
+## 10. Security and validation
 
 - Authentication and authorization precede Pydantic validation and Application Service execution, consistent with `ARCHITECTURE.md`.
 - Reject unknown fields in sensitive requests.
@@ -104,6 +152,6 @@ Use 404 to conceal resources outside a user's scope where specified by RBAC. Use
 - Enforce input limits in `AUTHENTICATION.md` / `SECURITY.md`.
 - CORS is not a substitute for CSRF protection.
 
-## 10. Explicit exclusions
+## 11. Explicit exclusions
 
 No Customer API, public registration, JWT response, refresh-token endpoint, or change-password endpoint is currently defined. If a change-password endpoint is later approved, update this contract explicitly before implementation.

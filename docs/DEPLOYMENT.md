@@ -29,6 +29,8 @@ Simulator starts in `stopped` after every deployment or process restart. Deploym
 
 Expose process liveness separately from database/application readiness. A stopped Simulator does not by itself make all API routes unready; report simulation state separately. Readiness must verify the database can be accessed and required schema/configuration is available. Do not report ready when migrations or essential dependencies are incomplete.
 
+Readiness may create or update SQLite `-wal`/`-shm` coordination files while reading a WAL database. The database directory must be writable by the readiness process. Readiness must not create the database or modify its schema or data.
+
 ## 6. Backups and restore
 
 Use SQLite-safe backup procedures rather than copying a live database file naively. Schedule backups according to the selected operational risk and hosting capabilities. Protect backups with the same access controls as production data. Periodically verify restoration in an isolated environment. Define retention and recovery objectives before production use; do not claim a recovery guarantee until tested.
