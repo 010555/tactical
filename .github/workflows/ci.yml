@@ -192,6 +192,41 @@ jobs:
       - name: Run Markdown lint
         run: npx --yes markdownlint-cli2@0.24.2
 
+  backend:
+    name: Backend Checks
+    needs: changes
+    if: ${{ success() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.all == 'true') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@557e51de59eb14aaaba2ed9621916900a91d50c6 # v6.6.1
+        with:
+          version: "0.13.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Run Ruff
+        working-directory: backend
+        run: uv run --locked ruff check app tests
+
+      - name: Run pytest
+        working-directory: backend
+        run: uv run --locked pytest
+
   workflow-security:
     name: Workflow Security Checks
     runs-on: ubuntu-latest
@@ -276,6 +311,7 @@ jobs:
     needs:
       - changes
       - documentation
+      - backend
       - workflow-security
       - secret-scanning
     runs-on: ubuntu-latest
@@ -287,6 +323,8 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
           DOCUMENTATION_NEEDED: ${{ needs.changes.outputs.documentation }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          BACKEND_NEEDED: ${{ needs.changes.outputs.backend }}
           ALL_NEEDED: ${{ needs.changes.outputs.all }}
           WORKFLOW_SECURITY_RESULT: ${{ needs.workflow-security.result }}
           SECRET_SCANNING_RESULT: ${{ needs.secret-scanning.result }}
@@ -298,7 +336,7 @@ jobs:
             exit 1
           }
 
-          for result in CHANGES_RESULT WORKFLOW_SECURITY_RESULT SECRET_SCANNING_RESULT DOCUMENTATION_RESULT; do
+          for result in CHANGES_RESULT WORKFLOW_SECURITY_RESULT SECRET_SCANNING_RESULT DOCUMENTATION_RESULT BACKEND_RESULT; do
             case "${!result}" in
               success|failure|cancelled|skipped) ;;
               *) fail "${result} has unexpected value: ${!result}" ;;
@@ -309,7 +347,7 @@ jobs:
             fail "Change Detection must succeed before CI Gate can evaluate dependent jobs (result: ${CHANGES_RESULT})"
           fi
 
-          for output in DOCUMENTATION_NEEDED ALL_NEEDED; do
+          for output in DOCUMENTATION_NEEDED BACKEND_NEEDED ALL_NEEDED; do
             case "${!output}" in
               true|false) ;;
               *) fail "${output} output is missing or invalid: ${!output}" ;;
@@ -330,6 +368,14 @@ jobs:
             fi
           elif [[ "$DOCUMENTATION_RESULT" == "failure" || "$DOCUMENTATION_RESULT" == "cancelled" ]]; then
             fail "Documentation Checks did not complete successfully (result: ${DOCUMENTATION_RESULT})"
+          fi
+
+          if [[ "$BACKEND_NEEDED" == "true" || "$ALL_NEEDED" == "true" ]]; then
+            if [[ "$BACKEND_RESULT" != "success" ]]; then
+              fail "Backend Checks were required but did not succeed (result: ${BACKEND_RESULT})"
+            fi
+          elif [[ "$BACKEND_RESULT" == "failure" || "$BACKEND_RESULT" == "cancelled" ]]; then
+            fail "Backend Checks did not complete successfully (result: ${BACKEND_RESULT})"
           fi
 
           echo "CI Gate passed."

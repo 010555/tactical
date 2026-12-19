@@ -2,7 +2,9 @@
 
 This document defines the reproducible development toolchain and local environment policy for the Tactical MVP. It is the source of truth for exact tool versions. Updates are manual and require compatibility and security review.
 
-The repository currently contains toolchain configuration only. It does not contain application code or application dependencies.
+The repository contains the pinned toolchain configuration, the Stage 1 backend
+foundation, and its tests. The business API, database schema/migrations, and
+frontend application are not yet implemented.
 
 ## 1. Pinned toolchain
 
@@ -159,13 +161,47 @@ Python 3.12.16
 
 `uv lock --check` fails if `uv.lock` is out of date with `pyproject.toml`. `uv sync --locked` installs only the locked dependency set and does not rewrite the lockfile. It creates the ignored `backend/.venv` directory.
 
-The initial project has no application dependencies. Do not add FastAPI, Pydantic, test libraries, or other application dependencies before their implementation milestones.
+The backend dependency set is declared in `backend/pyproject.toml` and locked in
+`backend/uv.lock`.
 
-When dependencies are approved for a later milestone, add explicitly versioned entries to `backend/pyproject.toml`, regenerate `backend/uv.lock` with `uv lock`, review the diff, and synchronize with `uv sync --locked`. Review and commit both files. Do not edit `uv.lock` manually.
+Runtime dependencies:
+
+- FastAPI
+- Pydantic
+- pydantic-settings
+- Uvicorn
+
+Development dependencies:
+
+- pytest
+- Ruff
+- httpx
+
+Add or change dependencies only after explicit approval for the relevant
+milestone. Add explicitly versioned entries to `backend/pyproject.toml`,
+regenerate `backend/uv.lock` with `uv lock`, review the diff, and synchronize
+with `uv sync --locked`. Review and commit both files. Do not edit `uv.lock`
+manually.
+
+### Local backend validation
+
+These commands validate the backend locally. CI also runs backend validation in
+the `Backend Checks` job: it installs dependencies with `uv sync --locked`,
+runs Ruff lint, and runs pytest. `uv sync --locked` installs the locked
+dependencies without rewriting the lockfile. CI does not run
+`ruff format --check`, so keep it as an additional local check.
+
+```bash
+cd backend
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
 
 ## 8. Install frontend dependencies
 
-The initial project has no application dependencies and no `node_modules` directory.
+The frontend currently has no application dependencies and no `node_modules`
+directory.
 
 Validate the lockfile without installing dependencies:
 
@@ -246,10 +282,36 @@ git diff --check
 
 ## 11. Environment variables and secrets
 
-No application environment variables are defined by this toolchain milestone. When runtime configuration is introduced:
+Stage 1 defines these backend settings. They are read from `TACTICAL_*`
+environment variables or from `backend/.env`.
 
-- Keep real values in untracked `.env` files or the deployment environment.
-- Commit only a placeholder `.env.example` if one is needed.
+Configuration precedence, from highest to lowest:
+
+1. Explicit arguments passed to `Settings(...)`.
+2. `TACTICAL_*` process environment variables.
+3. Values from `backend/.env`.
+4. Model defaults.
+
+Process environment variables override values from `backend/.env`.
+
+Unknown environment variables that start with `TACTICAL_` are rejected.
+Unrelated environment variables without that prefix are ignored. Unknown
+non-empty keys in `backend/.env` and unknown `Settings(...)` arguments are also
+rejected.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `TACTICAL_ENVIRONMENT` | `development`, `test`, or `production` | `development` |
+| `TACTICAL_DATABASE_PATH` | Path; relative paths resolve against `backend/` | `var/tactical.db` |
+| `TACTICAL_SQLITE_BUSY_TIMEOUT_MS` | Integer from `1` to `60000` | `5000` |
+| `TACTICAL_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` | `INFO` |
+
+Production requires `TACTICAL_DATABASE_PATH` to be an absolute path.
+
+`backend/.env.example` is the committed placeholder. Keep real values in
+untracked `.env` files or the deployment environment.
+
+- Commit only placeholder values in `.env.example`; never commit real secrets.
 - Never commit credentials, tokens, private keys, session secrets, or production database files.
 - Never expose backend secrets to the frontend or include them in Vite bundles.
 - Do not log secrets.
@@ -280,20 +342,33 @@ Do not use floating version aliases or `pnpm update` without an explicit version
 6. Run the version checks in section 9.
 7. Run `cd backend && uv sync --locked`.
 8. Run `cd frontend && pnpm install --frozen-lockfile` when frontend dependencies exist.
-9. Run the SQLite check in section 10 and the repository checks in section 14.
+9. Run the SQLite and Git checks in section 10, and the Markdown lint check used by CI.
 
 No Docker or global system package installation is required.
 
 ## 14. CI applicability
 
-The current CI workflow performs documentation checks only. It reads Node.js from `.node-version` and runs the pinned Markdown lint tool. It does not install uv or pnpm because no backend or frontend job exists yet.
+The current CI workflow implements:
 
-When backend CI is introduced, it must:
+- Change Detection.
+- Documentation Checks (Markdown lint).
+- Backend Checks (dependency installation, Ruff lint, and pytest).
+- Workflow Security Checks (actionlint).
+- Secret Scanning (Gitleaks).
+- CI Gate.
 
-- Read Python from `.python-version`.
-- Install uv `0.13.12` exactly.
-- Run `uv lock --check` and `uv sync --locked`.
-- Fail instead of rewriting `backend/uv.lock`.
+The Documentation Checks job reads Node.js from `.node-version` and runs the
+pinned Markdown lint tool.
+
+The Backend Checks job runs when backend-scoped changes are detected (or when
+all checks are required). It reads Python from `.python-version`, installs uv
+`0.13.12` exactly, and uses `backend/` as the working directory. It runs
+`uv sync --locked` to install the locked dependencies without rewriting the
+lockfile, then runs `uv run --locked ruff check app tests` and
+`uv run --locked pytest`. CI does not run `uv lock --check` or
+`ruff format --check`.
+
+The current CI does not yet run frontend jobs, so it does not install pnpm.
 
 When frontend CI is introduced, it must:
 
