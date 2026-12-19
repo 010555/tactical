@@ -185,8 +185,11 @@ manually.
 
 ### Local backend validation
 
-These commands validate the backend locally. They are not currently run by CI;
-the current CI workflow does not include a backend job.
+These commands validate the backend locally. CI also runs backend validation in
+the `Backend Checks` job: it installs dependencies with `uv sync --locked`,
+runs Ruff lint, and runs pytest. `uv sync --locked` installs the locked
+dependencies without rewriting the lockfile. CI does not run
+`ruff format --check`, so keep it as an additional local check.
 
 ```bash
 cd backend
@@ -349,20 +352,23 @@ The current CI workflow implements:
 
 - Change Detection.
 - Documentation Checks (Markdown lint).
+- Backend Checks (dependency installation, Ruff lint, and pytest).
 - Workflow Security Checks (actionlint).
 - Secret Scanning (Gitleaks).
 - CI Gate.
 
 The Documentation Checks job reads Node.js from `.node-version` and runs the
-pinned Markdown lint tool. The current CI does not yet run backend or frontend
-jobs, so it does not install uv or pnpm.
+pinned Markdown lint tool.
 
-When backend CI is introduced, it must:
+The Backend Checks job runs when backend-scoped changes are detected (or when
+all checks are required). It reads Python from `.python-version`, installs uv
+`0.13.12` exactly, and uses `backend/` as the working directory. It runs
+`uv sync --locked` to install the locked dependencies without rewriting the
+lockfile, then runs `uv run --locked ruff check app tests` and
+`uv run --locked pytest`. CI does not run `uv lock --check` or
+`ruff format --check`.
 
-- Read Python from `.python-version`.
-- Install uv `0.13.12` exactly.
-- Run `uv lock --check` and `uv sync --locked`.
-- Fail instead of rewriting `backend/uv.lock`.
+The current CI does not yet run frontend jobs, so it does not install pnpm.
 
 When frontend CI is introduced, it must:
 
